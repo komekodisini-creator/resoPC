@@ -1,0 +1,23 @@
+name: Build Crop169
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: nttld/setup-ndk@v1
+        id: ndk
+        with:
+          ndk-version: r25c
+      - name: Ambil header AML
+        run: |
+          git clone --depth 1 https://github.com/RusJJ/AndroidModLoader.git /tmp/aml
+          H=$(find /tmp/aml -path '*/mod/amlmod.h' | head -n 1)
+          test -n "$H"
+          cp -r "$(dirname "$H")" jni/mod
+      - name: Build
+        run: ${{ steps.ndk.outputs.ndk-path }}/ndk-build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Crop169
+          path: libs/
