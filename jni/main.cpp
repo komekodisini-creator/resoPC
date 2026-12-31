@@ -64,8 +64,12 @@ ON_MOD_LOAD()
     HOOKSYM(Viewport, gl, "glViewport");
     HOOKSYM(Scissor, gl, "glScissor");
     if (aml->GetSym(game, "_Z14AND_TouchEventiiii"))
+    {
         HOOKSYM(TouchEvent, game, "_Z14AND_TouchEventiiii");
+    }
     else
+    {
         LOG("simbol touch tidak ketemu");
+    }
     LOG("loaded");
 }
