@@ -1,6 +1,7 @@
 #include <mod/amlmod.h>
 #include <android/log.h>
 #include <GLES2/gl2.h>
+#include <cstdio>
 
 MYMOD(com.cuy.crop169, Crop169, 1.0, Cuy)
 
@@ -8,6 +9,27 @@ MYMOD(com.cuy.crop169, Crop169, 1.0, Cuy)
 
 static int offsetX = 0;
 static int (*ScreenH)() = nullptr;
+
+// catat ukuran unik (maksimal 80 baris) buat cari sebab strip rusak
+static void Catat(char jenis, int fbo, int x, int y, int w, int h)
+{
+    static int lama[80][6];
+    static int n = 0;
+    int baru[6] = { jenis, fbo, x, y, w, h };
+    if (n >= 80) return;
+    for (int i = 0; i < n; ++i)
+    {
+        int sama = 0;
+        for (int j = 0; j < 6; ++j) sama += lama[i][j] == baru[j];
+        if (sama == 6) return;
+    }
+    for (int j = 0; j < 6; ++j) lama[n][j] = baru[j];
+    FILE* f = fopen("/sdcard/Android/data/com.sampmobilerp.game/files/crop169.txt", n ? "a" : "w");
+    ++n;
+    if (!f) return;
+    fprintf(f, "%c fbo=%d x=%d y=%d w=%d h=%d offset=%d\n", jenis, fbo, x, y, w, h, offsetX);
+    fclose(f);
+}
 
 DECL_HOOK(int, ScreenW)
 {
@@ -52,6 +74,7 @@ DECL_HOOKv(Viewport, GLint x, GLint y, GLsizei w, GLsizei h)
 {
     GLint fbo = 0;
     glGetIntegerv(GL_FRAMEBUFFER_BINDING, &fbo);
+    Catat('V', fbo, x, y, w, h);
     if (fbo == 0) PasangTouch();
     Viewport(fbo == 0 ? x + offsetX : x, y, w, h);
 }
@@ -61,6 +84,7 @@ DECL_HOOKv(Scissor, GLint x, GLint y, GLsizei w, GLsizei h)
 {
     GLint fbo = 0;
     glGetIntegerv(GL_FRAMEBUFFER_BINDING, &fbo);
+    Catat('S', fbo, x, y, w, h);
     Scissor(fbo == 0 ? x + offsetX : x, y, w, h);
 }
 
